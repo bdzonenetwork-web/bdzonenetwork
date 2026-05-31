@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BD Zone — Feed</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Hind+Siliguri:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          'rajdhani': ['Rajdhani', 'sans-serif'],
+          'hind':     ['Hind Siliguri', 'sans-serif'],
+        },
+        colors: {
+          accent: { DEFAULT: '#1d4ed8', hover: '#1e40af', light: '#eff6ff' },
+          brand: {
+            bg: '#f1f5f9', card: '#ffffff', border: '#e2e8f0',
+            focus: '#94a3b8', text: '#0f172a', muted: '#64748b',
+            light: '#94a3b8', input: '#f8fafc',
+          }
+        },
+        boxShadow: {
+          'card':      '0 20px 48px rgba(0,0,0,0.1), 0 8px 16px rgba(0,0,0,0.06)',
+          'md':        '0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04)',
+          'btn':       '0 2px 8px rgba(29,78,216,0.25)',
+          'btn-hover': '0 4px 14px rgba(29,78,216,0.3)',
+          'post':      '0 2px 12px rgba(0,0,0,0.06)',
+        },
+      }
+    }
+  }
+</script>
+<style>
+  /* ── Dot background ── */
+  .dot-bg::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0);
+    background-size: 28px 28px;
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Animations ── */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes sectionIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .slide-up   { animation: slideUp 0.35s ease both; }
+  .fade-in    { animation: fadeIn 0.3s ease both; }
+  .section-in { animation: sectionIn 0.3s ease both; }
+
+  /* Staggered post load */
+  .post-item:nth-child(1) { animation: slideUp 0.3s ease 0.05s both; }
+  .post-item:nth-child(2) { animation: slideUp 0.3s ease 0.12s both; }
+  .post-item:nth-child(3) { animation: slideUp 0.3s ease 0.19s both; }
+  .post-item:nth-child(4) { animation: slideUp 0.3s ease 0.26s both; }
+
+  .fi:focus {
+    border-color: #1d4ed8 !important;
+    background: #fff !important;
+    box-shadow: 0 0 0 3px rgba(29,78,216,0.1) !important;
+    outline: none;
+  }
+
+  /* ── Shimmer hover ── */
+  .shimmer { position: relative; overflow: hidden; }
+  .shimmer::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+    transform: translateX(-100%); transition: transform 0.5s;
+  }
+  .shimmer:hover::before { transform: translateX(100%); }
+
+  /* ── Navbar ── */
+  .navbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid #e2e8f0;
+    z-index: 50;
+  }
+
+  /* ── Like button ── */
+  .like-btn { transition: transform 0.15s, color 0.2s; }
+  .like-btn:active { transform: scale(1.35); }
+  .like-btn.liked { color: #ef4444; }
+
+  /* ── Avatar gradients ── */
+  .avatar-grad-1 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+  .avatar-grad-2 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+  .avatar-grad-3 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+  .avatar-grad-4 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+  .avatar-grad-5 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+
+  /* ── Post card hover ── */
+  .post-card { transition: box-shadow 0.2s, transform 0.2s; }
+  .post-card:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.1); transform: translateY(-1px); }
+
+  /* ── Story ring ── */
+  .story-ring {
+    background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+    padding: 2px; border-radius: 50%;
+  }
+  .story-ring-inner { background: white; border-radius: 50%; padding: 2px; }
+
+  textarea { resize: none; }
+  textarea:focus { outline: none; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+  /* ── Loading skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: shimmerLoad 1.4s infinite;
+    border-radius: 6px;
+  }
+  @keyframes shimmerLoad {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ── Reaction popup ── */
+  .reaction-popup {
+    display: none; position: absolute; bottom: 130%; left: 0;
+    background: white; border: 1px solid #e2e8f0;
+    border-radius: 999px; padding: 6px 10px; gap: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 10; white-space: nowrap;
+  }
+  .react-area:hover .reaction-popup { display: flex; animation: fadeIn 0.2s ease; }
+
+  /* ── Comment box ── */
+  .comment-box { display: none; }
+  .comment-box.open { display: block; animation: slideUp 0.25s ease; }
+
+  /* ── Online dot ── */
+  .online-dot {
+    width: 10px; height: 10px; background: #22c55e;
+    border-radius: 50%; border: 2px solid white;
+    position: absolute; bottom: 0; right: 0;
+  }
+
+  /* ── Bottom nav ── */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; }
+  .nav-icon { transition: color 0.2s, transform 0.2s; }
+  .nav-icon.active { color: #1d4ed8; }
+  .nav-icon:hover { transform: translateY(-2px); }
+
+  /* ── Dropdown ── */
+  .dropdown { display: none; }
+  .dropdown.open { display: block; animation: fadeIn 0.18s ease; }
+
+  /* ── Stories scroll ── */
+  .stories-scroll { overflow-x: auto; scrollbar-width: none; }
+  .stories-scroll::-webkit-scrollbar { display: none; }
+
+  /* ── SPA Section switching ── */
+  .spa-section { display: none; }
+  .spa-section.active { display: block; }
+
+  /* ── Search section specific ── */
+  .search-tag {
+    cursor: pointer; padding: 6px 14px;
+    border-radius: 999px; font-size: 13px; font-weight: 500;
+    border: 1px solid #e2e8f0; transition: all 0.2s;
+  }
+  .search-tag.active, .search-tag:hover {
+    background: #1d4ed8; color: white; border-color: #1d4ed8;
+  }
+
+  /* ── Messages section ── */
+  .msg-thread {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-radius: 12px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .msg-thread:hover { background: #f1f5f9; }
+
+  /* ── Profile section ── */
+  .profile-tab-btn {
+    flex: 1; padding: 10px 0; text-align: center;
+    font-size: 13px; font-weight: 600; color: #64748b;
+    border-bottom: 2px solid transparent; transition: all 0.2s; cursor: pointer;
+  }
+  .profile-tab-btn.active { color: #1d4ed8; border-color: #1d4ed8; }
+
+  .profile-grid-item {
+    aspect-ratio: 1; background: #e2e8f0;
+    border-radius: 8px; overflow: hidden; cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .profile-grid-item:hover { transform: scale(0.97); }
+</style>
+</head>
+<body class="dot-bg font-hind bg-brand-bg text-brand-text min-h-screen pb-20">
+
+<!-- ════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════ -->
+<nav class="navbar">
+  <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+
+    <!-- Logo -->
+    <a href="#" onclick="navTo('feed',event)" class="flex items-center gap-2.5 no-underline">
+      <div class="w-8 h-8 rounded-full bg-white border border-brand-border shadow-sm flex items-center justify-center font-rajdhani text-xs font-bold text-accent overflow-hidden">
+        <img src="logo.png" alt="BDZ" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentNode.textContent='BDZ'">
+      </div>
+      <span class="font-rajdhani text-[17px] font-bold tracking-wide text-brand-text" id="navTitle">BD Zone</span>
+    </a>
+
+    <!-- Desktop search bar (only on feed) -->
+    <div id="navSearchBar" class="sm:flex hidden items-center gap-2 bg-brand-input border border-brand-border rounded-lg px-3 py-1.5 w-52 focus-within:border-accent focus-within:bg-white transition-all">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" placeholder="খুঁজুন…" class="bg-transparent border-none text-[13px] text-brand-text placeholder:text-brand-light w-full focus:outline-none font-hind" onclick="navTo('search',event)">
+    </div>
+
+    <!-- Right icons -->
+    <div class="flex items-center gap-1">
+
+      <!-- Notifications -->
+      <div class="relative">
+        <button id="notifBtn" onclick="toggleNotifications()"
+          class="relative w-9 h-9 flex items-center justify-center rounded-lg hover:bg-brand-bg transition-colors text-brand-muted hover:text-brand-text">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span id="notifBadge" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+        </button>
+        <div id="notifDropdown" class="dropdown absolute top-11 right-0 w-72 bg-white border border-brand-border rounded-xl shadow-card overflow-hidden z-[200]">
+          <div class="px-4 py-3 border-b border-brand-border flex items-center justify-between">
+            <span class="font-semibold text-[14px] text-brand-text font-rajdhani">নোটিফিকেশন</span>
+            <button class="text-[12px] text-accent hover:underline font-medium" onclick="clearNotifs()">সব পড়া মার্ক করুন</button>
+          </div>
+          <div id="notifList" class="max-h-64 overflow-y-auto divide-y divide-brand-border">
+            <!-- Injected by notification.js -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Avatar Button -->
+      <div class="relative">
+        <button id="profileBtn" onclick="toggleProfileMenu()"
+          class="w-9 h-9 rounded-full avatar-grad-1 flex items-center justify-center text-white text-[13px] font-bold cursor-pointer border-2 border-white shadow-sm overflow-hidden">
+          <span id="navUserInitial">?</span>
+        </button>
+        <div id="profileMenu" class="dropdown absolute top-11 right-0 w-56 bg-white border border-brand-border rounded-xl shadow-card overflow-hidden z-[200]">
+          <div class="px-4 py-3.5 border-b border-brand-border">
+            <p id="menuUserName" class="font-semibold text-[14px] text-brand-text font-rajdhani">Loading…</p>
+            <p id="menuUserPhone" class="text-[12px] text-brand-muted mt-0.5"></p>
+          </div>
+          <div class="py-1">
+            <button onclick="navTo('profile',event)"
+              class="w-full px-4 py-2.5 text-left text-[13px] text-brand-text hover:bg-brand-bg transition-colors flex items-center gap-2.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              আমার প্রোফাইল
+            </button>
+            <button onclick="window.location.href='Settings.html'"
+              class="w-full px-4 py-2.5 text-left text-[13px] text-brand-text hover:bg-brand-bg transition-colors flex items-center gap-2.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+              সেটিংস
+            </button>
+            <div class="border-t border-brand-border my-1"></div>
+            <button onclick="logout()" class="w-full px-4 py-2.5 text-left text-[13px] text-red-500 hover:bg-red-50 transition-colors flex items-center gap-2.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              লগ আউট
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════
+     CREATE POST MODAL
+════════════════════════════════════════ -->
+<div id="createPostModal" class="hidden fixed inset-0 z-[100] flex items-end sm:items-center justify-center px-0 sm:px-4">
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeCreatePost()"></div>
+  <div class="relative bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl shadow-card slide-up overflow-hidden">
+    <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between">
+      <h3 class="font-rajdhani text-[17px] font-bold text-brand-text">পোস্ট তৈরি করুন</h3>
+      <button onclick="closeCreatePost()" class="w-7 h-7 rounded-full bg-brand-bg flex items-center justify-center text-brand-muted hover:bg-brand-border transition-colors">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="px-5 pt-4 pb-2">
+      <div class="flex items-center gap-3 mb-4">
+        <div id="modalAvatar" class="avatar-grad-1 w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-[15px] shrink-0">?</div>
+        <div>
+          <p id="modalUserName" class="font-semibold text-[14px] text-brand-text">Loading…</p>
+          <select class="text-[11px] text-brand-muted bg-brand-bg border border-brand-border rounded-md px-2 py-0.5 mt-0.5 font-hind focus:outline-none focus:border-accent">
+            <option>🌐 পাবলিক</option>
+            <option>👥 বন্ধুরা</option>
+            <option>🔒 শুধু আমি</option>
+          </select>
+        </div>
+      </div>
+      <textarea id="postContent" rows="4"
+        placeholder="কি ভাবছেন? শেয়ার করুন…"
+        class="fi w-full px-3 py-2.5 bg-transparent border-none text-[15px] text-brand-text placeholder:text-brand-light font-hind leading-relaxed"></textarea>
+      <div id="imgPreviewWrap" class="hidden mt-2 relative">
+        <img id="imgPreview" class="w-full max-h-52 object-cover rounded-lg border border-brand-border" src="" alt="">
+        <button onclick="removeImage()" class="absolute top-2 right-2 w-6 h-6 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="px-5 py-3 border-t border-brand-border flex items-center justify-between">
+      <div class="flex items-center gap-1">
+        <label class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-brand-bg transition-colors cursor-pointer text-green-500">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <input type="file" accept="image/*" class="hidden" onchange="previewImage(this)">
+        </label>
+        <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-brand-bg transition-colors text-blue-500">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        </button>
+        <button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-brand-bg transition-colors text-yellow-500">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </button>
+      </div>
+      <button onclick="submitPost()" id="submitPostBtn"
+        class="shimmer px-5 py-2 bg-accent hover:bg-accent-hover text-white rounded-lg text-[13px] font-semibold font-hind shadow-btn hover:shadow-btn-hover transition-all duration-200 border-none cursor-pointer">
+        পোস্ট করুন
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     MAIN — SPA WRAPPER
+════════════════════════════════════════ -->
+<main class="relative z-10 max-w-2xl mx-auto px-4 pt-20">
+
+  <!-- ══════════════════════════════════
+       SECTION 1 — FEED
+  ══════════════════════════════════ -->
+  <section id="section-feed" class="spa-section active">
+
+    <!-- Stories -->
+    <div class="stories-scroll flex gap-3 pb-1 mb-4 mt-2">
+      <div class="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer">
+        <div class="w-14 h-14 rounded-full bg-white border-2 border-brand-border shadow-sm flex items-center justify-center hover:border-accent transition-colors relative">
+          <div class="w-5 h-5 bg-accent rounded-full flex items-center justify-center absolute -bottom-0.5 -right-0.5 border-2 border-white">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <span id="storyOwnInitial" class="font-bold text-[18px] avatar-grad-1 w-full h-full rounded-full flex items-center justify-center text-white">?</span>
+        </div>
+        <span class="text-[10px] text-brand-muted font-medium">আপনার স্টোরি</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer">
+        <div class="story-ring w-14 h-14"><div class="story-ring-inner w-full h-full"><div class="avatar-grad-2 w-full h-full rounded-full flex items-center justify-center text-white font-bold text-[16px]">R</div></div></div>
+        <span class="text-[10px] text-brand-muted font-medium">Rina</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer">
+        <div class="story-ring w-14 h-14"><div class="story-ring-inner w-full h-full"><div class="avatar-grad-3 w-full h-full rounded-full flex items-center justify-center text-white font-bold text-[16px]">K</div></div></div>
+        <span class="text-[10px] text-brand-muted font-medium">Karim</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer">
+        <div class="story-ring w-14 h-14"><div class="story-ring-inner w-full h-full"><div class="avatar-grad-4 w-full h-full rounded-full flex items-center justify-center text-white font-bold text-[16px]">S</div></div></div>
+        <span class="text-[10px] text-brand-muted font-medium">Sumaiya</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer">
+        <div class="story-ring w-14 h-14 opacity-60"><div class="story-ring-inner w-full h-full"><div class="avatar-grad-5 w-full h-full rounded-full flex items-center justify-center text-white font-bold text-[16px]">N</div></div></div>
+        <span class="text-[10px] text-brand-muted font-medium">Nadia</span>
+      </div>
+      <div class="flex flex-col items-center gap-1.5 shrink-0 cursor-pointer">
+        <div class="story-ring w-14 h-14 opacity-60"><div class="story-ring-inner w-full h-full"><div class="avatar-grad-1 w-full h-full rounded-full flex items-center justify-center text-white font-bold text-[16px]">A</div></div></div>
+        <span class="text-[10px] text-brand-muted font-medium">Arif</span>
+      </div>
+    </div>
+
+    <!-- Create Post Box -->
+    <div class="bg-white border border-brand-border rounded-xl shadow-post mb-4 overflow-hidden slide-up">
+      <div class="px-4 pt-4 pb-3">
+        <div class="flex items-center gap-3">
+          <div id="postAvatarOwn" class="avatar-grad-1 w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-[15px] shrink-0 relative">
+            <span id="postOwnInitial">?</span>
+            <span class="online-dot"></span>
+          </div>
+          <button onclick="openCreatePost()"
+            class="flex-1 text-left px-4 py-2.5 bg-brand-bg border border-brand-border rounded-lg text-[14px] text-brand-light font-hind hover:bg-white hover:border-accent transition-all duration-200 cursor-pointer">
+            কি ভাবছেন? শেয়ার করুন…
+          </button>
+        </div>
+      </div>
+      <div class="border-t border-brand-border flex divide-x divide-brand-border">
+        <button onclick="openCreatePost()" class="flex-1 py-2.5 flex items-center justify-center gap-2 text-[12px] font-medium text-brand-muted hover:bg-brand-bg transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          ছবি
+        </button>
+        <button onclick="openCreatePost()" class="flex-1 py-2.5 flex items-center justify-center gap-2 text-[12px] font-medium text-brand-muted hover:bg-brand-bg transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          ভিডিও
+        </button>
+        <button onclick="openCreatePost()" class="flex-1 py-2.5 flex items-center justify-center gap-2 text-[12px] font-medium text-brand-muted hover:bg-brand-bg transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          অনুভূতি
+        </button>
+      </div>
+    </div>
+
+    <!-- Feed Posts -->
+    <div id="feedContainer">
+      <div id="skeletons">
+        <div class="bg-white border border-brand-border rounded-xl shadow-post mb-4 p-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="skeleton w-10 h-10 rounded-full"></div>
+            <div class="flex-1"><div class="skeleton h-3.5 w-28 mb-1.5"></div><div class="skeleton h-2.5 w-20"></div></div>
+          </div>
+          <div class="skeleton h-3.5 w-full mb-2"></div>
+          <div class="skeleton h-3.5 w-4/5 mb-3"></div>
+          <div class="skeleton h-40 w-full rounded-lg"></div>
+        </div>
+        <div class="bg-white border border-brand-border rounded-xl shadow-post mb-4 p-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="skeleton w-10 h-10 rounded-full"></div>
+            <div class="flex-1"><div class="skeleton h-3.5 w-32 mb-1.5"></div><div class="skeleton h-2.5 w-20"></div></div>
+          </div>
+          <div class="skeleton h-3.5 w-full mb-2"></div>
+          <div class="skeleton h-3.5 w-3/5 mb-1"></div>
+        </div>
+      </div>
+      <div id="posts"></div>
+    </div>
+
+    <div id="feedEnd" class="hidden text-center py-8">
+      <div class="inline-flex flex-col items-center gap-2">
+        <div class="w-12 h-12 rounded-full bg-white border border-brand-border flex items-center justify-center shadow-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </div>
+        <p class="text-[13px] text-brand-muted">এটাই এখন পর্যন্ত সব পোস্ট!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       SECTION 2 — SEARCH / EXPLORE
+  ══════════════════════════════════ -->
+  <section id="section-search" class="spa-section">
+    <!-- Search Input -->
+    <div class="mt-2 mb-4">
+      <div class="flex items-center gap-2 bg-white border border-brand-border rounded-xl px-4 py-3 shadow-post focus-within:border-accent focus-within:shadow-md transition-all">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input id="searchInput" type="text" placeholder="মানুষ, পোস্ট, হ্যাশট্যাগ খুঁজুন…"
+          class="bg-transparent border-none text-[14px] text-brand-text placeholder:text-brand-light w-full focus:outline-none font-hind"
+          oninput="Search.onInput(this.value)">
+        <button onclick="Search.clear()" class="text-brand-muted hover:text-brand-text text-[11px] font-medium hidden" id="searchClearBtn">✕</button>
+      </div>
+    </div>
+
+    <!-- Filter Tags -->
+    <div class="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide" style="scrollbar-width:none;">
+      <button class="search-tag active" onclick="Search.setFilter('all',this)">সব</button>
+      <button class="search-tag" onclick="Search.setFilter('people',this)">মানুষ</button>
+      <button class="search-tag" onclick="Search.setFilter('posts',this)">পোস্ট</button>
+      <button class="search-tag" onclick="Search.setFilter('tags',this)">হ্যাশট্যাগ</button>
+    </div>
+
+    <!-- Search Results (injected by Search.js) -->
+    <div id="searchResults"></div>
+
+    <!-- Trending (default) -->
+    <div id="searchTrending">
+      <p class="text-[11px] text-brand-muted font-semibold uppercase tracking-wider mb-3">ট্রেন্ডিং হ্যাশট্যাগ</p>
+      <div class="space-y-2 mb-5" id="trendingTags"></div>
+
+      <p class="text-[11px] text-brand-muted font-semibold uppercase tracking-wider mb-3">পরামর্শকৃত মানুষ</p>
+      <div class="space-y-2" id="suggestedPeople"></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       SECTION 3 — MESSAGES
+  ══════════════════════════════════ -->
+  <section id="section-messages" class="spa-section">
+    <div class="mt-2 mb-4 flex items-center justify-between">
+      <h2 class="font-rajdhani text-[20px] font-bold text-brand-text">মেসেজ</h2>
+      <button class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white border border-transparent hover:border-brand-border transition-all text-brand-muted hover:text-accent">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+    </div>
+
+    <!-- Message Search -->
+    <div class="flex items-center gap-2 bg-white border border-brand-border rounded-xl px-4 py-2.5 mb-4 shadow-post focus-within:border-accent transition-all">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" placeholder="কথোপকথন খুঁজুন…" class="bg-transparent border-none text-[13px] placeholder:text-brand-light w-full focus:outline-none font-hind" oninput="Messages.search(this.value)">
+    </div>
+
+    <!-- Thread List -->
+    <div id="messageThreads" class="bg-white border border-brand-border rounded-xl shadow-post overflow-hidden">
+      <!-- injected by Messages.js -->
+    </div>
+
+    <!-- Open Chat Panel -->
+    <div id="chatPanel" class="hidden fixed inset-0 z-[80] bg-brand-bg flex flex-col" style="top:56px;bottom:56px;">
+      <div class="flex items-center gap-3 px-4 py-3 bg-white border-b border-brand-border shadow-sm">
+        <button onclick="Messages.closeChat()" class="text-brand-muted hover:text-brand-text">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div id="chatAvatar" class="w-9 h-9 rounded-full avatar-grad-2 flex items-center justify-center text-white text-[13px] font-bold shrink-0">R</div>
+        <div>
+          <p id="chatName" class="font-semibold text-[14px] text-brand-text font-rajdhani">Rina Akter</p>
+          <p class="text-[11px] text-green-500">অনলাইন</p>
+        </div>
+        <div class="ml-auto flex gap-1">
+          <button class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-brand-bg text-brand-muted">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          </button>
+          <button class="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-brand-bg text-brand-muted">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.6 19.79 19.79 0 0 1 1.61 5a2 2 0 0 1 1.95-2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 10.09a16 16 0 0 0 6 6l.81-.81a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21.6 17.56z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="chatMessages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3"></div>
+      <div class="px-4 py-3 bg-white border-t border-brand-border flex items-center gap-2">
+        <input id="chatInput" type="text" placeholder="মেসেজ লিখুন…"
+          class="flex-1 bg-brand-bg border border-brand-border rounded-lg px-3 py-2 text-[14px] font-hind focus:outline-none focus:border-accent"
+          onkeydown="if(event.key==='Enter')Messages.sendMsg()">
+        <button onclick="Messages.sendMsg()" class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center shadow-btn shrink-0">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       SECTION 4 — PROFILE
+  ══════════════════════════════════ -->
+  <section id="section-profile" class="spa-section">
+
+    <!-- Cover Photo -->
+    <div class="relative mb-4 mt-2">
+      <div id="profileCoverImg"
+           class="w-full h-36 rounded-xl overflow-hidden"
+           style="background: linear-gradient(135deg,#1d4ed8,#7c3aed); background-size:cover; background-position:center;">
+        <div class="w-full h-full opacity-20"
+             style="background-image: radial-gradient(circle at 1px 1px,rgba(255,255,255,0.35) 1px,transparent 0);background-size:20px 20px;"></div>
+      </div>
+
+      <!-- Cover edit button -->
+      <button id="coverEditBtn"
+              class="absolute top-3 right-3 px-2.5 py-1.5 bg-black/40 hover:bg-black/60 backdrop-blur-sm rounded-lg text-[11px] font-medium text-white border border-white/20 transition-all flex items-center gap-1.5">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        কভার বদলান
+      </button>
+
+      <!-- Avatar -->
+      <div class="absolute -bottom-9 left-4">
+        <div class="relative">
+          <!-- gradient fallback (shows when no photo) -->
+          <div id="profileAvatar"
+               class="avatar-grad-1 w-20 h-20 rounded-full border-4 border-white shadow-md flex items-center justify-center text-white font-bold text-[28px] overflow-hidden">
+            <span id="profileAvatarInitial">?</span>
+            <img id="profileAvatarImg" class="hidden w-full h-full object-cover absolute inset-0" src="" alt="avatar">
+          </div>
+          <!-- Avatar edit button -->
+          <button id="avatarEditBtn"
+                  class="absolute -bottom-0.5 -right-0.5 w-7 h-7 bg-accent hover:bg-accent-hover rounded-full border-2 border-white flex items-center justify-center shadow-btn transition-colors">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Info -->
+    <div class="pt-12 px-1 mb-3">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex-1 min-w-0">
+          <h2 id="profileName" class="font-rajdhani text-[22px] font-bold text-brand-text leading-tight">Loading…</h2>
+          <!-- Bio — click to edit (managed by profile.js _initBioEdit) -->
+          <div id="profileBioText" class="mt-1 min-h-[22px]">
+            <span class="text-[13px] text-brand-muted cursor-pointer hover:text-brand-text transition-colors"
+                  title="ক্লিক করে বায়ো এডিট করুন" id="bioClickable">BD Zone-এ স্বাগতম 🇧🇩</span>
+          </div>
+        </div>
+
+        <!-- Action buttons (own profile) -->
+        <div id="profileOwnActions" class="flex items-center gap-2 shrink-0 mt-1">
+          <button id="editBioBtn"
+                  class="px-3 py-1.5 text-[12px] font-semibold border border-brand-border rounded-full text-brand-muted hover:border-accent hover:text-accent transition-all flex items-center gap-1">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+            এডিট
+          </button>
+          <!-- Share button (feature #8) -->
+          <button id="profileShareBtn"
+                  class="w-8 h-8 flex items-center justify-center border border-brand-border rounded-full text-brand-muted hover:border-accent hover:text-accent transition-all"
+                  title="প্রোফাইল শেয়ার করুন">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Follow / Unfollow button (other user — hidden by default, shown via profile.js) -->
+        <button id="profileFollowBtn"
+                class="hidden px-5 py-2 rounded-full bg-accent hover:bg-accent-hover text-white text-[13px] font-semibold transition-all shadow-sm shrink-0 mt-1">
+          ফলো করুন
+        </button>
+      </div>
+
+      <!-- Stats row -->
+      <div class="flex items-center gap-5 mt-4">
+        <div class="text-center">
+          <p class="font-bold text-[16px] text-brand-text font-rajdhani leading-none" id="profilePosts">0</p>
+          <p class="text-[11px] text-brand-muted mt-0.5">পোস্ট</p>
+        </div>
+        <div class="text-center cursor-pointer hover:opacity-70 transition-opacity">
+          <p class="font-bold text-[16px] text-brand-text font-rajdhani leading-none" id="profileFollowers">0</p>
+          <p class="text-[11px] text-brand-muted mt-0.5">ফলোয়ার</p>
+        </div>
+        <div class="text-center cursor-pointer hover:opacity-70 transition-opacity">
+          <p class="font-bold text-[16px] text-brand-text font-rajdhani leading-none" id="profileFollowing">0</p>
+          <p class="text-[11px] text-brand-muted mt-0.5">ফলোয়িং</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Tabs (saved tab added — feature #3) -->
+    <div class="flex border-b border-brand-border mb-4">
+      <button class="profile-tab-btn active" onclick="Profile.setTab('posts',this)">পোস্ট</button>
+      <button class="profile-tab-btn" onclick="Profile.setTab('media',this)">মিডিয়া</button>
+      <button class="profile-tab-btn" onclick="Profile.setTab('liked',this)">পছন্দ</button>
+      <button class="profile-tab-btn" onclick="Profile.setTab('saved',this)">সেভ</button>
+    </div>
+
+    <!-- Profile Tab Content -->
+    <div id="profileTabContent"></div>
+
+  </section>
+
+</main>
+
+<!-- ════════════════════════════════════════
+     BOTTOM NAV
+════════════════════════════════════════ -->
+<nav class="bottom-nav bg-white border-t border-brand-border">
+  <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-around">
+
+    <button id="nav-feed" class="nav-icon active flex flex-col items-center gap-0.5 text-[10px] font-medium"
+      onclick="navTo('feed',event)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      হোম
+    </button>
+
+    <button id="nav-search" class="nav-icon flex flex-col items-center gap-0.5 text-[10px] font-medium text-brand-muted"
+      onclick="navTo('search',event)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      এক্সপ্লোর
+    </button>
+
+    <button class="nav-icon flex flex-col items-center gap-0.5 text-[10px] font-medium text-brand-muted"
+      onclick="openCreatePost()">
+      <div class="w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-btn -mt-4">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+      <span class="mt-0.5">পোস্ট</span>
+    </button>
+
+    <button id="nav-messages" class="nav-icon flex flex-col items-center gap-0.5 text-[10px] font-medium text-brand-muted relative"
+      onclick="navTo('messages',event)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span id="msgBadge" class="absolute top-0 right-3 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+      মেসেজ
+    </button>
+
+    <button id="nav-profile" class="nav-icon flex flex-col items-center gap-0.5 text-[10px] font-medium text-brand-muted"
+      onclick="navTo('profile',event)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      প্রোফাইল
+    </button>
+
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════ -->
+<script src="notification.js"></script>
+<script src="Post.js"></script>
+<script src="Profile.js"></script>
+<script src="Search.js"></script>
+<script src="Messages.js"></script>
+<script src="create.js"></script>
+<script src="stories.js"></script>
+
+<!-- ════════════════════════════════════════
+     SPA ROUTER
+════════════════════════════════════════ -->
+<script>
+/* ─────────────────────────────────────────
+   SPA Router — section switching
+───────────────────────────────────────── */
+const SECTIONS = ['feed','search','messages','profile'];
+let _currentSection = 'feed';
+
+function navTo(section, e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (section === _currentSection) return;
+
+  // Hide all
+  SECTIONS.forEach(s => {
+    const el = document.getElementById('section-' + s);
+    if (el) el.classList.remove('active');
+    const btn = document.getElementById('nav-' + s);
+    if (btn) {
+      btn.classList.remove('active');
+      btn.classList.add('text-brand-muted');
+    }
+  });
+
+  // Show target
+  const target = document.getElementById('section-' + section);
+  if (target) {
+    target.classList.add('active');
+    target.style.animation = 'none';
+    requestAnimationFrame(() => {
+      target.style.animation = '';
+      target.classList.add('section-in');
+    });
+    setTimeout(() => target.classList.remove('section-in'), 400);
+  }
+
+  const activeBtn = document.getElementById('nav-' + section);
+  if (activeBtn) {
+    activeBtn.classList.add('active');
+    activeBtn.classList.remove('text-brand-muted');
+  }
+
+  // Update navbar title
+  const titles = { feed: 'BD Zone', search: 'এক্সপ্লোর', messages: 'মেসেজ', profile: 'প্রোফাইল' };
+  document.getElementById('navTitle').textContent = titles[section] || 'BD Zone';
+
+  // Show/hide desktop search bar
+  document.getElementById('navSearchBar').style.display = (section === 'feed') ? '' : 'none';
+
+  _currentSection = section;
+
+  // Callbacks
+  if (section === 'search' && typeof Search !== 'undefined') Search.onEnter();
+  if (section === 'messages' && typeof Messages !== 'undefined') Messages.onEnter();
+  if (section === 'profile' && typeof Profile !== 'undefined') Profile.onEnter();
+}
+
+/* ─────────────────────────────────────────
+   Global UI helpers (used by inline HTML)
+───────────────────────────────────────── */
+function toggleProfileMenu() {
+  document.getElementById('profileMenu').classList.toggle('open');
+  document.getElementById('notifDropdown').classList.remove('open');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#profileBtn') && !e.target.closest('#profileMenu')) {
+    document.getElementById('profileMenu').classList.remove('open');
+  }
+});
+/* toggleNotifications() and clearNotifs() are defined in notification.js */
+
+function openCreatePost() {
+  document.getElementById('createPostModal').classList.remove('hidden');
+  document.getElementById('postContent').focus();
+}
+function closeCreatePost() {
+  document.getElementById('createPostModal').classList.add('hidden');
+  document.getElementById('postContent').value = '';
+  removeImage();
+}
+function previewImage(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('imgPreview').src = e.target.result;
+      document.getElementById('imgPreviewWrap').classList.remove('hidden');
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+function removeImage() {
+  document.getElementById('imgPreviewWrap').classList.add('hidden');
+  document.getElementById('imgPreview').src = '';
+}
+function submitPost() {
+  const content = document.getElementById('postContent').value.trim();
+  if (!content) return;
+  const imgSrc = document.getElementById('imgPreview').src || '';
+  const imgData = imgSrc && !imgSrc.endsWith('#') ? imgSrc : null;
+  closeCreatePost();
+  if (typeof window._feedAddPost === 'function') window._feedAddPost(content, imgData);
+}
+function logout() {
+  if (typeof window._fbSignOut === 'function') window._fbSignOut();
+}
+
+/* ─────────────────────────────────────────
+   User profile UI updater (called by Firebase auth)
+───────────────────────────────────────── */
+function updateProfileUI(user) {
+  const name = user.displayName || user.email || 'ব্যবহারকারী';
+  const initial = name.charAt(0).toUpperCase();
+
+  // Navbar
+  document.getElementById('navUserInitial').textContent = initial;
+  document.getElementById('menuUserName').textContent = name;
+  document.getElementById('menuUserPhone').textContent = user.phoneNumber || user.email || '';
+
+  // Feed create box
+  document.getElementById('postOwnInitial').textContent = initial;
+  document.getElementById('storyOwnInitial').textContent = initial;
+
+  // Modal
+  document.getElementById('modalAvatar').textContent = initial;
+  document.getElementById('modalUserName').textContent = name;
+
+  // Profile section
+  document.getElementById('profileName').textContent = name;
+  const profInit = document.getElementById('profileAvatarInitial');
+  if (profInit) profInit.textContent = initial;
+
+  // Load profile data if Profile module loaded
+  if (typeof Profile !== 'undefined') Profile.loadUser(user);
+}
+window.updateProfileUI = updateProfileUI;
+
+/* ─────────────────────────────────────────
+   Init navbar state on first load
+───────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  // Ensure feed section is active and navbar reflects initial state
+  const feedSection = document.getElementById('section-feed');
+  if (feedSection && !feedSection.classList.contains('active')) {
+    feedSection.classList.add('active');
+  }
+  // Show desktop search bar on initial feed view
+  const navSearchBar = document.getElementById('navSearchBar');
+  if (navSearchBar) navSearchBar.style.display = '';
+});
+</script>
+
+<!-- ════════════════════════════════════════
+     FIREBASE MODULE
+════════════════════════════════════════ -->
+<script type="module">
+import { auth } from "./firebaseconfig.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) { window.location.href = 'index.html'; return; }
+  window._currentUser = user;
+  if (typeof updateProfileUI === 'function') updateProfileUI(user);
+  // Dispatch event so Post.js / Profile.js etc. know auth is ready
+  window.dispatchEvent(new CustomEvent('firebaseReady', { detail: { user } }));
+});
+
+async function fbSignOut() {
+  try { await signOut(auth); window.location.href = 'index.html'; }
+  catch (e) { console.error(e); }
+}
+window._fbSignOut = fbSignOut;
+</script>
+
+</body>
+</html>

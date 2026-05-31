@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BD Zone Network - Register</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Hind+Siliguri:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          'rajdhani': ['Rajdhani', 'sans-serif'],
+          'hind':     ['Hind Siliguri', 'sans-serif'],
+        },
+        colors: {
+          accent: { DEFAULT: '#1d4ed8', hover: '#1e40af', light: '#eff6ff' },
+          brand:  {
+            bg: '#f1f5f9', card: '#ffffff', border: '#e2e8f0',
+            focus: '#94a3b8', text: '#0f172a', muted: '#64748b',
+            light: '#94a3b8', input: '#f8fafc',
+          }
+        },
+        boxShadow: {
+          'card':      '0 20px 48px rgba(0,0,0,0.1), 0 8px 16px rgba(0,0,0,0.06)',
+          'md':        '0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04)',
+          'btn':       '0 2px 8px rgba(29,78,216,0.25)',
+          'btn-hover': '0 4px 14px rgba(29,78,216,0.3)',
+        },
+      }
+    }
+  }
+</script>
+<style>
+  .dot-bg::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0);
+    background-size: 28px 28px;
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .slide-up { animation: slideUp 0.3s ease both; }
+
+  .fi:focus {
+    border-color: #1d4ed8 !important;
+    background: #fff !important;
+    box-shadow: 0 0 0 3px rgba(29,78,216,0.1) !important;
+    outline: none;
+  }
+
+  .msg { display: none; }
+  .msg.show { display: block; animation: slideUp 0.25s ease; }
+
+  .shimmer { position: relative; overflow: hidden; }
+  .shimmer::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+    transform: translateX(-100%); transition: transform 0.5s;
+  }
+  .shimmer:hover::before { transform: translateX(100%); }
+
+  input[type="checkbox"] { accent-color: #1d4ed8; cursor: pointer; }
+
+  .eye-btn {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: #94a3b8; display: flex; align-items: center; padding: 2px;
+    transition: color 0.2s;
+  }
+  .eye-btn:hover { color: #64748b; }
+
+  .strength-bar {
+    height: 4px; border-radius: 2px;
+    transition: width 0.3s, background 0.3s;
+  }
+</style>
+</head>
+<body class="dot-bg font-hind bg-brand-bg text-brand-text min-h-screen flex justify-center items-center py-6 px-4">
+
+<div class="relative z-10 w-full max-w-[420px]">
+
+  <!-- Brand Header -->
+  <div class="flex flex-col items-center text-center mb-6">
+    <div class="w-20 h-20 rounded-full bg-white border-2 border-brand-border shadow-md flex items-center justify-center font-rajdhani text-xl font-bold text-accent overflow-hidden mb-3">
+      <img src="logo.png" alt="BDZ" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentNode.textContent='BDZ'">
+    </div>
+    <p class="font-rajdhani text-[22px] font-bold tracking-wide text-brand-text">BD Zone Network</p>
+    <p class="text-xs text-brand-muted tracking-wider mt-0.5">নতুন অ্যাকাউন্ট তৈরি করুন</p>
+  </div>
+
+  <!-- Card -->
+  <div class="bg-white border border-brand-border rounded-2xl shadow-card overflow-hidden slide-up">
+
+    <!-- Card Header -->
+    <div class="px-7 pt-7 pb-5 border-b border-brand-border">
+      <h2 class="font-rajdhani text-2xl font-bold tracking-wide text-brand-text">Create Account</h2>
+      <p class="text-[13px] text-brand-muted mt-1 leading-relaxed">ইমেইল দিয়ে বিনামূল্যে রেজিস্ট্রেশন করুন</p>
+    </div>
+
+    <!-- Card Body -->
+    <div class="px-7 pt-6 pb-6">
+
+      <!-- Full Name -->
+      <div class="mb-4">
+        <label class="block text-[13px] font-semibold text-brand-text mb-1.5">পূর্ণ নাম</label>
+        <input
+          id="regName"
+          type="text"
+          placeholder="আপনার পূর্ণ নাম লিখুন"
+          autocomplete="name"
+          class="fi w-full px-3.5 py-[11px] bg-brand-input border border-brand-border rounded-lg text-[14px] font-hind text-brand-text placeholder:text-brand-light transition-all duration-200"
+        >
+      </div>
+
+      <!-- Email -->
+      <div class="mb-4">
+        <label class="block text-[13px] font-semibold text-brand-text mb-1.5">ইমেইল ঠিকানা</label>
+        <input
+          id="regEmail"
+          type="email"
+          placeholder="example@email.com"
+          autocomplete="email"
+          class="fi w-full px-3.5 py-[11px] bg-brand-input border border-brand-border rounded-lg text-[14px] font-hind text-brand-text placeholder:text-brand-light transition-all duration-200"
+        >
+        <p class="text-[11px] text-brand-light mt-1">একটি বৈধ ইমেইল ঠিকানা দিন</p>
+      </div>
+
+      <!-- Password -->
+      <div class="mb-4">
+        <label class="block text-[13px] font-semibold text-brand-text mb-1.5">পাসওয়ার্ড</label>
+        <div class="relative">
+          <input
+            id="regPassword"
+            type="password"
+            placeholder="কমপক্ষে ৬ অক্ষর"
+            autocomplete="new-password"
+            oninput="checkStrength(this.value)"
+            class="fi w-full px-3.5 py-[11px] pr-11 bg-brand-input border border-brand-border rounded-lg text-[14px] font-hind text-brand-text placeholder:text-brand-light transition-all duration-200"
+          >
+          <button class="eye-btn" onclick="togglePass('regPassword', this)" tabindex="-1" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <!-- Strength bar -->
+        <div class="mt-2 flex gap-1.5">
+          <div class="flex-1 h-1 rounded-full bg-brand-border overflow-hidden">
+            <div id="bar1" class="strength-bar w-0 h-full"></div>
+          </div>
+          <div class="flex-1 h-1 rounded-full bg-brand-border overflow-hidden">
+            <div id="bar2" class="strength-bar w-0 h-full"></div>
+          </div>
+          <div class="flex-1 h-1 rounded-full bg-brand-border overflow-hidden">
+            <div id="bar3" class="strength-bar w-0 h-full"></div>
+          </div>
+        </div>
+        <p id="strengthLabel" class="text-[11px] text-brand-light mt-1"></p>
+      </div>
+
+      <!-- Confirm Password -->
+      <div class="mb-5">
+        <label class="block text-[13px] font-semibold text-brand-text mb-1.5">পাসওয়ার্ড নিশ্চিত করুন</label>
+        <div class="relative">
+          <input
+            id="regConfirm"
+            type="password"
+            placeholder="পাসওয়ার্ড আবার লিখুন"
+            autocomplete="new-password"
+            class="fi w-full px-3.5 py-[11px] pr-11 bg-brand-input border border-brand-border rounded-lg text-[14px] font-hind text-brand-text placeholder:text-brand-light transition-all duration-200"
+          >
+          <button class="eye-btn" onclick="togglePass('regConfirm', this)" tabindex="-1" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Terms -->
+      <div class="mb-5">
+        <label class="flex items-start gap-2.5 cursor-pointer text-[13px] text-brand-muted select-none leading-relaxed">
+          <input type="checkbox" id="agreeTerms" class="w-[15px] h-[15px] mt-0.5 shrink-0">
+          <span>আমি <a href="#" class="text-accent hover:underline font-medium">Terms & Conditions</a> এবং <a href="#" class="text-accent hover:underline font-medium">Privacy Policy</a> এর সাথে একমত</span>
+        </label>
+      </div>
+
+      <!-- Register Button -->
+      <button
+        onclick="register()"
+        type="button"
+        id="registerBtn"
+        class="shimmer w-full py-3 bg-accent hover:bg-accent-hover text-white rounded-lg text-[15px] font-semibold font-hind shadow-btn hover:shadow-btn-hover transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 border-none cursor-pointer">
+        অ্যাকাউন্ট তৈরি করুন
+      </button>
+
+      <!-- Message -->
+      <div id="regMsg" class="msg mt-3.5 px-3.5 py-2.5 rounded-lg text-[13px] font-medium leading-relaxed"></div>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-3 my-5">
+        <div class="flex-1 h-px bg-brand-border"></div>
+        <span class="text-[12px] text-brand-light whitespace-nowrap">ইতিমধ্যে অ্যাকাউন্ট আছে?</span>
+        <div class="flex-1 h-px bg-brand-border"></div>
+      </div>
+
+      <!-- Login CTA -->
+      <div class="text-center">
+        <a
+          href="index.html"
+          class="shimmer inline-flex items-center justify-center gap-2 px-6 py-2.5 border border-accent bg-white hover:bg-accent text-accent hover:text-white rounded-lg text-[14px] font-semibold font-hind transition-all duration-200">
+          Sign In →
+        </a>
+      </div>
+
+    </div><!-- /card-body -->
+
+    <!-- Card Footer -->
+    <div class="border-t border-brand-border px-7 py-3.5 text-center text-[11px] text-brand-light bg-brand-input tracking-wide">
+      © 2025 BD Zone Network · Secure · Private
+    </div>
+
+  </div><!-- /card -->
+
+</div><!-- /container -->
+
+<!-- ══ UI Helpers ══ -->
+<script>
+function togglePass(id, btn) {
+  const inp = document.getElementById(id);
+  const isPass = inp.type === 'password';
+  inp.type = isPass ? 'text' : 'password';
+  btn.innerHTML = isPass
+    ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/>
+        <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/>
+        <line x1="1" y1="1" x2="23" y2="23"/>
+       </svg>`
+    : `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+        <circle cx="12" cy="12" r="3"/>
+       </svg>`;
+}
+
+function checkStrength(val) {
+  const bars  = ['bar1','bar2','bar3'];
+  const label = document.getElementById('strengthLabel');
+  let score = 0;
+  if (val.length >= 6)  score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+
+  const cfg = [
+    { fill: 0, color: '',          text: '' },
+    { fill: 1, color: '#ef4444',   text: 'দুর্বল পাসওয়ার্ড' },
+    { fill: 2, color: '#f59e0b',   text: 'মাঝারি পাসওয়ার্ড' },
+    { fill: 3, color: '#22c55e',   text: 'শক্তিশালী পাসওয়ার্ড ✓' },
+  ][score];
+
+  bars.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.style.width      = i < cfg.fill ? '100%' : '0%';
+    el.style.background = cfg.color;
+  });
+  label.textContent = cfg.text;
+  label.style.color = cfg.color || '#94a3b8';
+}
+
+function showMsg(type, text) {
+  const el = document.getElementById('regMsg');
+  el.className = 'msg show px-3.5 py-2.5 rounded-lg text-[13px] font-medium leading-relaxed ' +
+    (type === 'success'
+      ? 'bg-green-50 border border-green-200 text-green-800'
+      : 'bg-red-50 border border-red-200 text-red-800');
+  el.textContent = text;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && window._fbRegister) window._fbRegister();
+});
+</script>
+
+<!-- ══ Firebase Module ══ -->
+<script type="module">
+import { auth } from "./firebaseconfig.js";
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  onAuthStateChanged,
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+onAuthStateChanged(auth, user => {
+  if (user) window.location.href = 'Feed.html';
+});
+
+/* ─────────────────────────────────────────
+   REGISTER
+───────────────────────────────────────── */
+async function register() {
+  const name     = document.getElementById('regName').value.trim();
+  const email    = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const confirm  = document.getElementById('regConfirm').value;
+  const agreed   = document.getElementById('agreeTerms').checked;
+
+  /* ── Validation ── */
+  if (!name) {
+    showMsg('error', '⚠ আপনার নাম লিখুন'); return;
+  }
+  if (!email) {
+    showMsg('error', '⚠ ইমেইল ঠিকানা দিন'); return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showMsg('error', '⚠ সঠিক ইমেইল ঠিকানা দিন (example@email.com)'); return;
+  }
+  if (password.length < 6) {
+    showMsg('error', '⚠ পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে'); return;
+  }
+  if (password !== confirm) {
+    showMsg('error', '⚠ পাসওয়ার্ড মিলছে না'); return;
+  }
+  if (!agreed) {
+    showMsg('error', '⚠ Terms & Conditions এ সম্মত হন'); return;
+  }
+
+  const btn = document.getElementById('registerBtn');
+  btn.disabled = true;
+  btn.textContent = 'তৈরি হচ্ছে…';
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName: name });
+
+    showMsg('success', `✓ অ্যাকাউন্ট তৈরি হয়েছে! স্বাগতম, ${name}! Redirecting…`);
+    setTimeout(() => { window.location.href = 'Feed.html'; }, 1500);
+
+  } catch (err) {
+    showMsg('error', firebaseErrorBn(err.code));
+    btn.disabled = false;
+    btn.textContent = 'অ্যাকাউন্ট তৈরি করুন';
+  }
+}
+
+/* ─────────────────────────────────────────
+   Firebase error → বাংলা বার্তা
+───────────────────────────────────────── */
+function firebaseErrorBn(code) {
+  const map = {
+    'auth/email-already-in-use':     '✕ এই ইমেইল দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে',
+    'auth/invalid-email':            '✕ ইমেইল ঠিকানা সঠিক নয়',
+    'auth/weak-password':            '✕ পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে',
+    'auth/network-request-failed':   '⚠ ইন্টারনেট সংযোগ চেক করুন',
+    'auth/too-many-requests':        '⚠ অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন',
+    'auth/operation-not-allowed':    '✕ রেজিস্ট্রেশন এখন বন্ধ আছে',
+  };
+  return map[code] || `✕ সমস্যা হয়েছে (${code})`;
+}
+
+window.register    = register;
+window._fbRegister = register;
+</script>
+</body>
+</html>
